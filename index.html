@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>從爆炸到雙回收：SpaceX 星艦 16 次試飛的進化分析</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#070b16;--panel:#0f1628;--line:#223052;--text:#e8edf7;--muted:#9aa8c6;--accent:#ffb454;
+  --catch:#3ddc97;--splash:#4cb4ff;--lost:#ff6b6b;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) radial-gradient(ellipse at top,#16213f 0,var(--bg) 60%) no-repeat;color:var(--text);
+  font:16px/1.7 system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header{padding:48px 0 12px}
+h1{font-size:clamp(1.6rem,5vw,2.6rem);line-height:1.3;margin:0 0 12px}
+h2{font-size:1.35rem;margin:0 0 4px;border-left:4px solid var(--accent);padding-left:10px}
+h3{font-size:1.05rem;margin:0 0 6px}
+p{margin:8px 0}
+.sub{color:var(--muted);font-size:.92rem;margin:0 0 16px}
+nav{position:sticky;top:0;z-index:5;background:rgba(7,11,22,.95);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:18px;overflow-x:auto;white-space:nowrap;padding-top:10px;padding-bottom:10px}
+nav a{color:var(--muted);text-decoration:none;font-size:.9rem}
+nav a:hover,nav a:focus{color:var(--accent)}
+section{padding:36px 0;scroll-margin-top:48px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(3,1fr)}
+@media (max-width:600px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi b{display:block;font-size:2rem;line-height:1.2;color:var(--accent)}
+.kpi span{display:block;font-weight:600}
+.kpi small{color:var(--muted)}
+.cols{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
+.badge{display:inline-block;border:1px solid currentColor;border-radius:6px;padding:0 8px;font-size:.85rem;white-space:nowrap}
+.catch{color:var(--catch)}.splashdown{color:var(--splash)}.lost{color:var(--lost)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 14px;font-size:.88rem}
+.scroll{overflow-x:auto}
+.matrix{border-collapse:separate;border-spacing:3px;width:100%;min-width:620px;table-layout:fixed;text-align:center;font-size:.85rem}
+.matrix tr:first-child th:first-child{width:92px}
+.matrix th{color:var(--muted);font-weight:500;white-space:nowrap}
+.matrix th[scope=row]{text-align:left;position:sticky;left:0;background:var(--panel)}
+.matrix td{background:#0a1020;border-radius:5px;height:32px}
+.matrix td.catch{background:rgba(61,220,151,.18)}
+.matrix td.splashdown{background:rgba(76,180,255,.18)}
+.matrix td.lost{background:rgba(255,107,107,.2)}
+.matrix a{color:inherit;text-decoration:none;display:block}
+.timeline{list-style:none;margin:20px 0 0;padding:0 0 0 22px;border-left:2px solid var(--line)}
+.timeline li{position:relative;margin-bottom:14px;scroll-margin-top:52px}
+.timeline li::before{content:"";position:absolute;left:-30px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}
+.timeline li:target{border-color:var(--accent)}
+.head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.head strong{font-size:1.1rem}
+.head span{color:var(--muted);font-size:.9rem}
+.stages{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+details{font-size:.9rem;color:var(--muted)}
+summary{cursor:pointer}
+.bar-row{display:grid;grid-template-columns:96px 1fr 84px;gap:10px;align-items:center;font-size:.85rem;margin:5px 0}
+.track{position:relative;display:flex;height:18px;background:#0a1020}
+.track i{display:block;height:100%}
+.fill{background:var(--splash)}
+.fill.max{background:var(--accent)}
+.median{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed #fff}
+.stack{display:flex;height:22px;border-radius:5px;overflow:hidden;margin:4px 0 10px;background:#0a1020}
+.stack i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:.8rem;font-weight:700;color:#07101c}
+.bg-catch{background:var(--catch)}.bg-splashdown{background:var(--splash)}.bg-lost{background:var(--lost)}
+.sim{background:#8b95ad}.mod{background:#d6a7ff}.sub-v3{background:#ffe08a}.orb{background:var(--accent)}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px}
+.milestones{list-style:none;padding:0;margin:0;counter-reset:m}
+.milestones li{counter-increment:m}
+.milestones li::before{content:counter(m);color:var(--accent);font-weight:700;font-size:1.5rem}
+.table-box{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.data{border-collapse:collapse;font-size:.83rem;min-width:1900px}
+.data th,.data td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.data th{position:sticky;top:0;background:#18223d;white-space:nowrap}
+.data td:nth-child(-n+2){white-space:nowrap}
+ul.plain{padding-left:20px;margin:8px 0}
+a{color:var(--splash);overflow-wrap:anywhere}
+footer{color:var(--muted);font-size:.85rem;padding:20px 0 48px}
+@media (max-width:520px){
+  .bar-row{grid-template-columns:62px 1fr 48px;gap:6px;font-size:.78rem}
+  .bar-row .d{display:none}
+}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>從爆炸到雙回收：<br>SpaceX 星艦 16 次試飛的進化分析</h1>
+  <p>2023-04-20 首飛以飛行終止收場；到 2026-12-21 的第 16 次試飛，「助推器」和「飛船」第一次在同一趟飛行中都被發射塔夾回來（飛船於 12-22 夾住）。</p>
+  <p class="sub">星艦分兩段：<b>助推器（Booster）</b>是下面負責往上推的部分，<b>飛船（Ship）</b>是上面飛得更遠的部分。資料查閱日 2026-12-24，n=16，僅做描述性整理。</p>
+</header>
+
+<nav aria-label="區塊導覽"><div class="wrap">
+  <a href="#kpi">總覽</a><a href="#timeline">時間軸</a><a href="#gaps">發射間隔</a><a href="#versions">版本對比</a><a href="#recovery">回收里程碑</a><a href="#failures">失敗模式</a><a href="#starlink">Starlink</a><a href="#table">數據表</a><a href="#sources">來源與限制</a>
+</div></nav>
+
+<main class="wrap">
+<noscript><p class="panel">此頁面的圖表與數據表需要啟用 JavaScript（不需要網路）。</p></noscript>
+
+<section id="kpi">
+  <h2>總覽</h2>
+  <p class="sub">n=16 次整合試飛，全部自 Starbase 發射</p>
+  <div class="grid kpis">
+    <div class="panel kpi"><b>16</b><span>次試飛</span><small>2023-04-20 至 2026-12-21</small></div>
+    <div class="panel kpi"><b>F16</b><span>首次雙回收</span><small>2026-12-21 起飛，12-22 夾飛船</small></div>
+    <div class="panel kpi"><b>66 天</b><span>發射間隔中位數</span><small>15 個間隔</small></div>
+    <div class="panel kpi"><b>4 次</b><span>助推器夾住</span><small>夾取嘗試 6 次</small></div>
+    <div class="panel kpi"><b>2 次</b><span>飛船夾住</span><small>夾取嘗試 2 次</small></div>
+    <div class="panel kpi"><b>76 顆</b><span>入軌 Starlink V3</span><small>部署物件合計 134 件</small></div>
+  </div>
+</section>
+
+<section id="timeline">
+  <h2>16 次試飛時間軸</h2>
+  <p class="sub">n=16。上方小圖一眼看結局（點編號跳到該次），下方是逐次紀錄。</p>
+  <div class="legend">
+    <span class="catch">★ 夾住（catch）：發射塔手臂夾回來</span>
+    <span class="splashdown">● 濺落（splashdown）：受控落海，不回收再用</span>
+    <span class="lost">✕ 損失（lost）：解體、硬撞擊或飛行終止</span>
+  </div>
+  <div class="panel scroll"><table class="matrix" id="overview"></table></div>
+  <ol class="timeline" id="flights"></ol>
+</section>
+
+<section id="gaps">
+  <h2>發射間隔</h2>
+  <p class="sub">n=16 次試飛、15 個間隔（UTC 起飛日相減的天數）。白色虛線＝中位數 66 天。</p>
+  <div class="panel" id="gapChart"></div>
+  <ul class="plain">
+    <li>中位數 <b>66 天</b>、最短 <b>37 天</b>（Flight 5→6）、最長 <b>221 天</b>（Flight 11→12，橘色長條：V2→V3 與 Pad 1→Pad 2 換代）。</li>
+    <li>平均 89.4 天，被兩次超過 200 天的停頓（212、221）拉高，所以本報告以中位數為主。</li>
+    <li>V3 時期的 4 個間隔是 63、66、46、38 天（中位數 54.5 天），最後兩個較短。樣本很小，不能據此說發射明顯加速。</li>
+  </ul>
+</section>
+
+<section id="versions">
+  <h2>V1 / V2 / V3 版本對比</h2>
+  <p class="sub">n=16（V1 6 次、V2 5 次、V3 5 次）。版本以<b>飛船世代</b>計；Flight 7–11 的助推器其實仍是 V1 世代。</p>
+  <div class="grid cols" id="versionCards"></div>
+  <p class="sub" style="margin-top:12px">V3 起兩級、Raptor 3 引擎與 Pad 2 同時換代，無法分開看各自的影響。</p>
+</section>
+
+<section id="recovery">
+  <h2>回收進化里程碑</h2>
+  <p class="sub">n=16 中的 6 個關鍵時刻</p>
+  <ol class="milestones grid cols">
+    <li class="panel"><h3>兩級首次受控濺落</h3><p>Flight 4 · 2024-06-06</p></li>
+    <li class="panel"><h3>首次夾住助推器</h3><p>Flight 5 · 2024-10-13</p></li>
+    <li class="panel"><h3>首次重飛助推器</h3><p>Flight 9 · 2025-05-27<br><span class="sub">B14 第二次飛行；該次最後仍損失</span></p></li>
+    <li class="panel"><h3>首次進軌道＋在軌部署</h3><p>Flight 14 · 2026-09-28<br><span class="sub">26 顆 Starlink V3</span></p></li>
+    <li class="panel"><h3>首次夾住飛船</h3><p>Flight 15 · 2026-11-13 起飛<br><span class="sub">11-14 夾住</span></p></li>
+    <li class="panel"><h3>首次雙回收</h3><p>Flight 16 · 2026-12-21 起飛<br><span class="sub">12-22 夾住飛船</span></p></li>
+  </ol>
+  <div class="panel" style="margin-top:12px">
+    <p>助推器夾取嘗試 6 次（Flight 5, 6, 7, 8, 15, 16），成功 4 次；另外 2 次是主動取消、改道離岸，沒有撞塔。飛船夾取嘗試 2 次，都成功。</p>
+    <p><b>夾住不等於重飛：</b>截至 Flight 16，只有助推器重飛過（B14、B15），還沒有任何飛船重飛。</p>
+  </div>
+</section>
+
+<section id="failures">
+  <h2>失敗模式分析</h2>
+  <p class="sub">n=16。格子內的字表示哪一段出事：助＝助推器、船＝飛船。同一次可能出現在多個階段。</p>
+  <div class="panel scroll"><table class="matrix" id="stageMatrix"></table></div>
+  <ul class="plain">
+    <li><b>上升／分離</b>：Flight 1、2、7、8。</li>
+    <li><b>重返／滑行姿態</b>：Flight 3、9（飛船）。</li>
+    <li><b>著陸／返推</b>：Flight 3、9、12、13、15（助推器）；Flight 12 之後的非受控結局都落在這一類。</li>
+    <li>整體看失敗位置往後移，但不是一路單向：換到 V2 的 Flight 7、8 又出現上升段損失。</li>
+    <li>兩級都是受控結局共 <b>7/16</b> 次（Flight 4, 5, 6, 10, 11, 14, 16）；飛船自 Flight 10 起 <b>7/7</b> 受控。</li>
+  </ul>
+</section>
+
+<section id="starlink">
+  <h2>Starlink 部署：模擬器 → 真衛星 → 入軌</h2>
+  <p class="sub">n=16，未列出的航次部署數為 0</p>
+  <div class="legend">
+    <span><i class="key sim"></i>模擬器</span><span><i class="key mod"></i>改裝影像衛星</span><span><i class="key sub-v3"></i>真 V3（次軌道，未入軌）</span><span><i class="key orb"></i>真 V3（入軌）</span>
+  </div>
+  <div class="panel" id="starlinkChart"></div>
+  <ul class="plain">
+    <li>部署物件合計 <b>134 件</b>＝模擬器 36 具（Flight 10、11 各 8，Flight 12 有 20）＋改裝影像衛星 2 具＋真 Starlink V3 96 顆。</li>
+    <li>真 V3 共 96 顆（Flight 13–16），其中真正入軌 <b>76 顆</b>（Flight 14–16：26＋26＋24）。</li>
+    <li>Flight 9 攜帶 8 具模擬器，但艙門未開，部署 0。</li>
+    <li>Flight 16 由 26 顆減為 24 顆，「為了保留更多推進劑」是媒體轉述的說法，未經 SpaceX 官方直接證實。</li>
+  </ul>
+</section>
+
+<section id="table">
+  <h2>完整數據表</h2>
+  <p class="sub">n=16，內容同 starship_flights.json；可上下、左右捲動。</p>
+  <div class="table-box" tabindex="0"><table class="data" id="dataTable"></table></div>
+</section>
+
+<section id="sources">
+  <h2>來源與限制</h2>
+  <div class="panel">
+    <h3>限制：n=16，只能做描述性分析</h3>
+    <ul class="plain">
+      <li>每次試飛的目標與硬體都不同（不是重複實驗），版本、發射台、引擎又同時換代。</li>
+      <li>成功率與趨勢不可做推論統計或因果宣稱；百分比只能描述過去，不可外推未來可靠度。</li>
+      <li>catch／splashdown／lost 是本數據集的分類方式，和 SpaceX 官方的「mission success」框架不同。</li>
+      <li>日期為 UTC 起飛日；Flight 15、16 的飛船夾取在起飛次日，間隔計算不含回收日。</li>
+    </ul>
+  </div>
+  <div class="panel" style="margin-top:12px">
+    <h3>來源衝突與本頁採用方式</h3>
+    <ul class="plain">
+      <li><b>Flight 15 助推器</b>：編為 lost（有飛行終止／爆炸跡象）；部分來源簡稱 splashdown。</li>
+      <li><b>Flight 12、13 助推器</b>：編為 lost（硬濺落）；有來源稱「hard splashdown」。</li>
+      <li><b>Flight 14 軌道時間</b>：採「約 3 小時、提前結束」；部分來源的 9 小時 50 分疑為原計畫值，圈數各家說法不一。</li>
+      <li><b>Flight 14 助推器</b>：受控濺落後才刻意觸發飛行終止測試，仍計為 splashdown。</li>
+      <li><b>飛船濺落總數</b>：各家計數口徑不同（例如有來源稱 10 次）；本頁逐次編碼為濺落 8、夾住 2、損失 6。</li>
+      <li><b>Flight 7 模擬器</b>：有來源稱攜帶 10 具，未經驗證，不計入部署量。</li>
+      <li><b>Flight 16 衛星 26→24</b>：歸因於保留推進劑屬媒體轉述，未經官方證實。</li>
+    </ul>
+  </div>
+  <div class="panel" style="margin-top:12px">
+    <h3>資料來源（查閱 2026-12-24，至少兩個獨立來源交叉核對）</h3>
+    <ul class="plain" id="sourceList"></ul>
+  </div>
+</section>
+</main>
+<footer class="wrap">本頁不需登入、不收集任何資料，可離線開啟（外部來源連結除外）。</footer>
+
+<script type="application/json" id="data">{
+  "title": "SpaceX Starship 整合試飛 Flight 1-16",
+  "accessed": "2026-12-24",
+  "n": 16,
+  "gap_definition": "UTC起飛日期相減之日曆天數，Flight 1為null",
+  "sources": [
+    {
+      "name": "Sillectus Starship Flight Tracker",
+      "url": "https://sillectus.com/lab/starship-flight-tracker/",
+      "accessed": "2026-12-24",
+      "note": "逐列日期/編號/版本/發射台/結局，last updated Dec 22, 2026；每列引SpaceX+NASASpaceflight等"
+    },
+    {
+      "name": "AerospaceQuant (Launch Library 2彙整)",
+      "url": "https://aerospacequant.com/news/starship-has-caught-3-boosters-and-1-ship-in-15-flights-before-flight-16/",
+      "accessed": "2026-12-24",
+      "note": "Launch Library 2截至2026-12-19紀錄，交叉CBS/CNBC；含Flight 16 Dec 22更新"
+    },
+    {
+      "name": "The Space Road - Every Starship flight so far",
+      "url": "https://thespaceroad.com/articles/every-starship-flight-so-far/",
+      "accessed": "2026-12-24",
+      "note": "SpaceX任務頁彙整，updated 2026-12-23"
+    },
+    {
+      "name": "TeslaNorth Starship Flight Tracker",
+      "url": "https://teslanorth.com/spacex-starship-flight-tracker/",
+      "accessed": "2026-12-24",
+      "note": "搜尋摘要顯示last updated Dec 13, 2026，僅到Flight 15，作輔助核對"
+    },
+    {
+      "name": "Visit Starbase flights list",
+      "url": "https://visit-starbase.com/flights",
+      "accessed": "2026-12-24",
+      "note": "輔助核對編號/版本/結局"
+    }
+  ],
+  "flights": [
+    {
+      "flight": 1,
+      "date": "2023-04-20",
+      "booster": "B7",
+      "ship": "S24",
+      "version": "V1",
+      "pad": "Starbase Pad 1",
+      "booster_outcome": "lost（損失：未分離、翻滾後飛行終止）",
+      "ship_outcome": "lost（損失：未與助推器分離）",
+      "milestones": "首次整合試飛",
+      "gap_days": null,
+      "failure_stage": "上升",
+      "starlink_deployed": 0,
+      "starlink_type": "無",
+      "notes": "多具引擎失效、約39km翻滾，兩級均觸發飛行終止；發射台受損"
+    },
+    {
+      "flight": 2,
+      "date": "2023-11-18",
+      "booster": "B9",
+      "ship": "S25",
+      "version": "V1",
+      "pad": "Starbase Pad 1",
+      "booster_outcome": "lost（損失：熱分離後返推段解體）",
+      "ship_outcome": "lost（損失：上升末段飛行終止）",
+      "milestones": "首次熱分離；首次進入太空（約150km）；33具助推引擎首次全程燃燒",
+      "gap_days": 212,
+      "failure_stage": "分離/上升",
+      "starlink_deployed": 0,
+      "starlink_type": "無",
+      "notes": "助推器返推段約90km解體；飛船近燃燒結束失聯並被終止"
+    },
+    {
+      "flight": 3,
+      "date": "2024-03-14",
+      "booster": "B10",
+      "ship": "S28",
+      "version": "V1",
+      "pad": "Starbase Pad 1",
+      "booster_outcome": "lost（損失：著陸燃燒段約462m高解體）",
+      "ship_outcome": "lost（損失：首次重返大氣層時損失）",
+      "milestones": "飛船首次完整上升燃燒；首次載荷艙門開關；首次艙內推進劑轉移演示；首次從太空重返",
+      "gap_days": 117,
+      "failure_stage": "重返/著陸",
+      "starlink_deployed": 0,
+      "starlink_type": "無（僅艙門測試，未部署）",
+      "notes": "飛船滾轉過大跳過太空引擎重啟；約49分鐘最後訊號"
+    },
+    {
+      "flight": 4,
+      "date": "2024-06-06",
+      "booster": "B11",
+      "ship": "S29",
+      "version": "V1",
+      "pad": "Starbase Pad 1",
+      "booster_outcome": "splashdown（受控濺落：墨西哥灣）",
+      "ship_outcome": "splashdown（受控濺落：印度洋）",
+      "milestones": "兩級首次均受控軟濺落；飛船首次熬過重返峰值加熱並翻正點火",
+      "gap_days": 84,
+      "failure_stage": "無",
+      "starlink_deployed": 0,
+      "starlink_type": "無",
+      "notes": "飛船約1小時6分後印度洋軟濺落"
+    },
+    {
+      "flight": 5,
+      "date": "2024-10-13",
+      "booster": "B12",
+      "ship": "S30",
+      "version": "V1",
+      "pad": "Starbase Pad 1",
+      "booster_outcome": "catch（塔臂夾住回收：首次）",
+      "ship_outcome": "splashdown（受控濺落：印度洋目標區）",
+      "milestones": "首次夾助推器（Mechazilla）",
+      "gap_days": 129,
+      "failure_stage": "無",
+      "starlink_deployed": 0,
+      "starlink_type": "無",
+      "notes": "首次嘗試即夾住B12；飛船印度洋目標濺落"
+    },
+    {
+      "flight": 6,
+      "date": "2024-11-19",
+      "booster": "B13",
+      "ship": "S31",
+      "version": "V1",
+      "pad": "Starbase Pad 1",
+      "booster_outcome": "splashdown（夾取取消後受控濺落：墨西哥灣）",
+      "ship_outcome": "splashdown（受控濺落：印度洋）",
+      "milestones": "飛船首次太空引擎重啟；V1最後一飛",
+      "gap_days": 37,
+      "failure_stage": "無",
+      "starlink_deployed": 0,
+      "starlink_type": "無",
+      "notes": "塔台健康檢查取消夾取，助推器改濺落墨西哥灣"
+    },
+    {
+      "flight": 7,
+      "date": "2025-01-16",
+      "booster": "B14",
+      "ship": "S33",
+      "version": "V2",
+      "pad": "Starbase Pad 1",
+      "booster_outcome": "catch（塔臂夾住回收：第2次）",
+      "ship_outcome": "lost（損失：上升段約8.5分鐘）",
+      "milestones": "首次V2飛船；第2次夾助推器",
+      "gap_days": 58,
+      "failure_stage": "上升",
+      "starlink_deployed": 0,
+      "starlink_type": "無部署（有來源稱攜帶10具模擬器，未部署且未經官方頁確認，見findings衝突）",
+      "notes": "飛船尾部起火；助推器成功夾住"
+    },
+    {
+      "flight": 8,
+      "date": "2025-03-06",
+      "booster": "B15",
+      "ship": "S34",
+      "version": "V2",
+      "pad": "Starbase Pad 1",
+      "booster_outcome": "catch（塔臂夾住回收：第3次）",
+      "ship_outcome": "lost（損失：上升段約9.5分鐘）",
+      "milestones": "第3次夾助推器",
+      "gap_days": 49,
+      "failure_stage": "上升",
+      "starlink_deployed": 0,
+      "starlink_type": "無",
+      "notes": "飛船尾部高能事件、多具引擎損失後失聯"
+    },
+    {
+      "flight": 9,
+      "date": "2025-05-27",
+      "booster": "B14-2",
+      "ship": "S35",
+      "version": "V2",
+      "pad": "Starbase Pad 1",
+      "booster_outcome": "lost（損失：著陸燃燒開始時解體）",
+      "ship_outcome": "lost（損失：滑行段姿態失控、無法受控重返）",
+      "milestones": "首次重飛助推器（B14第二次飛行）",
+      "gap_days": 82,
+      "failure_stage": "著陸/重返",
+      "starlink_deployed": 0,
+      "starlink_type": "模擬器8具攜帶但艙門未開、部署0具",
+      "notes": "飛船艙門卡住、跳過引擎重啟，約46分鐘失聯"
+    },
+    {
+      "flight": 10,
+      "date": "2025-08-26",
+      "booster": "B16",
+      "ship": "S37",
+      "version": "V2",
+      "pad": "Starbase Pad 1",
+      "booster_outcome": "splashdown（計畫濺落：墨西哥灣，懸停測試）",
+      "ship_outcome": "splashdown（受控濺落：印度洋）",
+      "milestones": "首次成功部署載荷（Starlink模擬器）；太空引擎重啟",
+      "gap_days": 91,
+      "failure_stage": "無",
+      "starlink_deployed": 8,
+      "starlink_type": "模擬器（非真衛星，次軌道燒毀）",
+      "notes": "助推器測試關閉一具中心引擎著陸；飛船軟濺落"
+    },
+    {
+      "flight": 11,
+      "date": "2025-10-13",
+      "booster": "B15-2",
+      "ship": "S38",
+      "version": "V2",
+      "pad": "Starbase Pad 1",
+      "booster_outcome": "splashdown（計畫濺落：墨西哥灣，懸停）",
+      "ship_outcome": "splashdown（受控濺落：印度洋）",
+      "milestones": "V2最後一飛；Pad 1最後一飛；重飛助推器B15；模擬器部署與引擎重啟重複成功",
+      "gap_days": 48,
+      "failure_stage": "無",
+      "starlink_deployed": 8,
+      "starlink_type": "模擬器（非真衛星）",
+      "notes": "飛船做模擬返場的banking turn後印度洋濺落"
+    },
+    {
+      "flight": 12,
+      "date": "2026-05-22",
+      "booster": "B19",
+      "ship": "S39",
+      "version": "V3",
+      "pad": "Starbase Pad 2",
+      "booster_outcome": "lost（損失：返推不完整、硬濺落墨西哥灣）",
+      "ship_outcome": "splashdown（受控濺落：印度洋，濺落后爆炸）",
+      "milestones": "首次V3載具與Raptor 3；首次Pad 2發射；首次部署改裝Starlink影像衛星",
+      "gap_days": 221,
+      "failure_stage": "著陸",
+      "starlink_deployed": 22,
+      "starlink_type": "20具模擬器+2具改裝Starlink（次軌道，非入軌真部署；合計22）",
+      "notes": "助推器一具引擎上升關閉、返推提前結束，FAA列mishap；飛船損失一具真空Raptor仍達目標，兩具引擎濺落"
+    },
+    {
+      "flight": 13,
+      "date": "2026-07-24",
+      "booster": "B20",
+      "ship": "S40",
+      "version": "V3",
+      "pad": "Starbase Pad 2",
+      "booster_outcome": "lost（損失：著陸引擎點火不足、硬濺落）",
+      "ship_outcome": "splashdown（受控濺落：印度洋，完整回收檢查）",
+      "milestones": "首次部署真Starlink V3衛星（次軌道、約20分鐘後燒毀）；飛船首次完整濺落並運回Starbase",
+      "gap_days": 63,
+      "failure_stage": "著陸",
+      "starlink_deployed": 20,
+      "starlink_type": "真Starlink V3衛星（次軌道，未入軌）",
+      "notes": "飛船引擎重啟、banking turn、完整濺落；S40後運回基地"
+    },
+    {
+      "flight": 14,
+      "date": "2026-09-28",
+      "booster": "B21",
+      "ship": "S41",
+      "version": "V3",
+      "pad": "Starbase Pad 2",
+      "booster_outcome": "splashdown（計畫受控濺落：墨西哥灣，濺落后刻意觸發飛行終止測試）",
+      "ship_outcome": "splashdown（受控濺落：北太平洋，提前結束）",
+      "milestones": "首次進軌道；首次在軌部署Starlink V3；首次脫軌燃燒",
+      "gap_days": 66,
+      "failure_stage": "無（提前結束軌道停留，見notes）",
+      "starlink_deployed": 26,
+      "starlink_type": "真Starlink V3衛星（入軌）",
+      "notes": "一具真空引擎提前關閉、其餘延長燃燒；約3小時10分後北太平洋濺落（原計畫更久，來源對圈數/時長說法不一）；助推器無夾取嘗試"
+    },
+    {
+      "flight": 15,
+      "date": "2026-11-13",
+      "booster": "B22",
+      "ship": "S42",
+      "version": "V3",
+      "pad": "Starbase Pad 2",
+      "booster_outcome": "lost（損失：返推提前結束、取消夾取改道離岸，著陸燃燒結束時飛行終止/爆炸）",
+      "ship_outcome": "catch（塔臂夾住回收：首次夾飛船，2026-11-14）",
+      "milestones": "首次夾飛船；第二次進軌道（約14圈、約22.5小時）",
+      "gap_days": 46,
+      "failure_stage": "著陸",
+      "starlink_deployed": 26,
+      "starlink_type": "真Starlink V3衛星（入軌）",
+      "notes": "助推器燃料質量低警報致返推提前結束、根因調查中；部分來源簡稱splashdown，見衝突註記"
+    },
+    {
+      "flight": 16,
+      "date": "2026-12-21",
+      "booster": "B23",
+      "ship": "S43",
+      "version": "V3",
+      "pad": "Starbase Pad 2",
+      "booster_outcome": "catch（塔臂夾住回收：首次V3助推器夾取，起飛約6.5分鐘）",
+      "ship_outcome": "catch（塔臂夾住回收：2026-12-22，約22.5小時後）",
+      "milestones": "首次雙回收（同次飛行兩級均夾住）；首次V3助推器夾取",
+      "gap_days": 38,
+      "failure_stage": "無",
+      "starlink_deployed": 24,
+      "starlink_type": "真Starlink V3衛星（入軌）",
+      "notes": "助推器著陸燃燒一具引擎失效仍夾住；飛船約275km軌道、約14圈後夾住；因保留更多推進劑，衛星由26減為24（部分來源說法）"
+    }
+  ]
+}</script>
+<script>
+(function(){
+  var data = JSON.parse(document.getElementById('data').textContent);
+  var F = data.flights;
+  var NAME = {catch:'夾住', splashdown:'濺落', lost:'損失'};
+  var ICON = {catch:'★', splashdown:'●', lost:'✕'};
+  function $(id){ return document.getElementById(id); }
+  function kind(s){ return s.split('（')[0]; }
+  function detail(s){ return s.slice(s.indexOf('（') + 1, -1); }
+  function badge(label, s){
+    var k = kind(s);
+    return '<span class="badge ' + k + '">' + ICON[k] + ' ' + label + NAME[k] + '</span>';
+  }
+  var flightHead = '<tr><th></th>' + F.map(function(f){ return '<th scope="col">' + f.flight + '</th>'; }).join('') + '</tr>';
+
+  $('overview').innerHTML = flightHead + [['助推器','booster_outcome'],['飛船','ship_outcome']].map(function(r){
+    return '<tr><th scope="row">' + r[0] + '</th>' + F.map(function(f){
+      var k = kind(f[r[1]]);
+      return '<td class="' + k + '"><a href="#f' + f.flight + '" title="Flight ' + f.flight + ' ' + r[0] + NAME[k] + '">' + ICON[k] + '</a></td>';
+    }).join('') + '</tr>';
+  }).join('');
+
+  $('flights').innerHTML = F.map(function(f){
+    return '<li class="panel" id="f' + f.flight + '">' +
+      '<div class="head"><strong>Flight ' + f.flight + '</strong><span>' + f.date + '</span><span class="badge">' + f.version + '</span><span>' + f.booster + ' ＋ ' + f.ship + ' · ' + f.pad + '</span></div>' +
+      '<div class="stages">' + badge('助推器', f.booster_outcome) + badge('飛船', f.ship_outcome) + '</div>' +
+      '<div>' + f.milestones + '</div>' +
+      '<details><summary>細節</summary><p>助推器：' + detail(f.booster_outcome) + '<br>飛船：' + detail(f.ship_outcome) + '<br>' + f.notes + '</p></details></li>';
+  }).join('');
+
+  var gaps = F.filter(function(f){ return f.gap_days !== null; });
+  var sorted = gaps.map(function(f){ return f.gap_days; }).sort(function(a,b){ return a - b; });
+  var median = sorted[(sorted.length - 1) / 2], max = sorted[sorted.length - 1];
+  $('gapChart').innerHTML = gaps.map(function(f){
+    return '<div class="bar-row"><span>F' + (f.flight - 1) + '→F' + f.flight + '</span>' +
+      '<div class="track"><i class="fill' + (f.gap_days === max ? ' max' : '') + '" style="width:' + (f.gap_days / max * 100) + '%"></i>' +
+      '<span class="median" style="left:' + (median / max * 100) + '%"></span></div>' +
+      '<span>' + f.gap_days + ' 天</span></div>';
+  }).join('');
+
+  var features = {
+    V1:'從未分離 → 熱分離 → 兩級受控濺落 → 首次夾住助推器。',
+    V2:'飛船連續 3 次損失（7、8 上升段，9 姿態失控），10、11 恢復受控並首度部署模擬器。',
+    V3:'飛船 5/5 受控結局、進軌道、雙回收；但助推器前 4 次僅 1 次受控濺落，Flight 16 才首次夾住 V3 助推器。'
+  };
+  $('versionCards').innerHTML = ['V1','V2','V3'].map(function(v){
+    var list = F.filter(function(f){ return f.version === v; });
+    var rows = [['助推器','booster_outcome'],['飛船','ship_outcome']].map(function(r){
+      var c = {catch:0, splashdown:0, lost:0};
+      list.forEach(function(f){ c[kind(f[r[1]])]++; });
+      return '<div>' + r[0] + '：夾住 ' + c.catch + '・濺落 ' + c.splashdown + '・損失 ' + c.lost + '</div><div class="stack" aria-hidden="true">' +
+        Object.keys(c).filter(function(k){ return c[k]; }).map(function(k){
+          return '<i class="bg-' + k + '" style="width:' + (c[k] / list.length * 100) + '%">' + c[k] + '</i>';
+        }).join('') + '</div>';
+    }).join('');
+    return '<div class="panel"><h3>' + v + ' · Flight ' + list[0].flight + '–' + list[list.length-1].flight + '（' + list.length + ' 次）</h3>' + rows + '<p>' + features[v] + '</p></div>';
+  }).join('');
+
+  var stages = [
+    ['上升／分離', {1:'助船', 2:'助船', 7:'船', 8:'船'}],
+    ['重返／姿態', {3:'船', 9:'船'}],
+    ['著陸／返推', {3:'助', 9:'助', 12:'助', 13:'助', 15:'助'}]
+  ];
+  $('stageMatrix').innerHTML = flightHead + stages.map(function(s){
+    return '<tr><th scope="row">' + s[0] + '</th>' + F.map(function(f){
+      var who = s[1][f.flight];
+      return who ? '<td class="lost">' + who + '</td>' : '<td></td>';
+    }).join('') + '</tr>';
+  }).join('');
+
+  var deployed = F.filter(function(f){ return f.starlink_deployed > 0; });
+  var most = Math.max.apply(null, deployed.map(function(f){ return f.starlink_deployed; }));
+  $('starlinkChart').innerHTML = deployed.map(function(f){
+    var n = f.starlink_deployed;
+    var parts = f.flight <= 11 ? [['sim', n]] : f.flight === 12 ? [['sim', 20], ['mod', 2]] : f.flight === 13 ? [['sub-v3', n]] : [['orb', n]];
+    return '<div class="bar-row" title="' + f.starlink_type + '"><span>F' + f.flight + '<span class="d"> ' + f.date.slice(0,7) + '</span></span><div class="track">' +
+      parts.map(function(p){ return '<i class="' + p[0] + '" style="width:' + (p[1] / most * 100) + '%"></i>'; }).join('') +
+      '</div><span>' + n + (f.flight <= 11 ? ' 具' : f.flight === 12 ? ' 件' : ' 顆') + '</span></div>';
+  }).join('');
+
+  var cols = [['flight','#'],['date','日期（UTC）'],['booster','助推器'],['ship','飛船'],['version','版本'],['pad','發射台'],['booster_outcome','助推器結局'],['ship_outcome','飛船結局'],['milestones','里程碑'],['gap_days','間隔（天）'],['failure_stage','失敗階段'],['starlink_deployed','部署數'],['starlink_type','部署類型'],['notes','備註']];
+  $('dataTable').innerHTML = '<thead><tr>' + cols.map(function(c){ return '<th scope="col">' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    F.map(function(f){
+      return '<tr>' + cols.map(function(c){
+        var v = f[c[0]] === null ? '—' : f[c[0]];
+        return '<td' + (c[0].indexOf('_outcome') > 0 ? ' class="' + kind(v) + '"' : '') + '>' + v + '</td>';
+      }).join('') + '</tr>';
+    }).join('') + '</tbody>';
+
+  $('sourceList').innerHTML = data.sources.map(function(s){
+    return '<li>' + s.name + ' — <a href="' + s.url + '" rel="noopener" target="_blank">' + s.url + '</a><br><span class="sub">' + s.note + '</span></li>';
+  }).join('');
+})();
+</script>
+</body>
+</html>
